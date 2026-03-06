@@ -64,11 +64,28 @@ def empty_todos():
     print("All todos cleared")
 
 
+def duplicate_todo(todo_id):
+    todos = load_todos()
+    for t in todos:
+        if t["id"] == todo_id:
+            new_todo = {
+                "id": len(todos) + 1,
+                "description": t["description"],
+                "done": False,
+                "created": datetime.now().isoformat(),
+            }
+            todos.append(new_todo)
+            save_todos(todos)
+            print(f"Duplicated: {t['description']}")
+            return
+    print(f"Todo {todo_id} not found")
+
+
 def main():
     import sys
 
     if len(sys.argv) < 2:
-        print("Usage: python todo.py <add|list|complete|delete|empty> [args]")
+        print("Usage: python todo.py <add|list|complete|delete|empty|duplicate> [args]")
         return
 
     cmd = sys.argv[1]
@@ -82,6 +99,8 @@ def main():
         delete_todo(int(sys.argv[2]))
     elif cmd == "empty":
         empty_todos()
+    elif cmd == "duplicate" and len(sys.argv) > 2:
+        duplicate_todo(int(sys.argv[2]))
     else:
         print("Invalid command")
 
