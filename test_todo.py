@@ -82,3 +82,16 @@ def test_list_todos_with_items(temp_todo_file, capsys):
     assert "[ ]" in captured.out
     assert "First" in captured.out
     assert "Second" in captured.out
+
+
+def test_empty_todos(temp_todo_file):
+    todo.add_todo(["Task 1", "Task 2"])
+    todo.empty_todos()
+    todos = todo.load_todos()
+    assert todos == []
+
+
+def test_empty_todos_already_empty(temp_todo_file, capsys):
+    todo.empty_todos()
+    captured = capsys.readouterr()
+    assert "cleared" in captured.out
