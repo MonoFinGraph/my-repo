@@ -17,7 +17,7 @@ def save_todos(todos):
         json.dump(todos, f, indent=2)
 
 
-def add_todo(descriptions):
+def add_todo(descriptions, due=None):
     todos = load_todos()
     for description in descriptions:
         todo = {
@@ -25,6 +25,7 @@ def add_todo(descriptions):
             "description": description,
             "done": False,
             "created": datetime.now().isoformat(),
+            "due": due,
         }
         todos.append(todo)
         print(f"Added: {description}")
@@ -38,7 +39,8 @@ def list_todos():
         return
     for t in todos:
         status = "[x]" if t["done"] else "[ ]"
-        print(f"{t['id']}. {status} {t['description']}")
+        due_info = f" (due: {t['due']})" if t.get("due") else ""
+        print(f"{t['id']}. {status} {t['description']}{due_info}")
 
 
 def complete_todo(todo_id):
@@ -73,6 +75,7 @@ def duplicate_todo(todo_id):
                 "description": t["description"],
                 "done": False,
                 "created": datetime.now().isoformat(),
+                "due": t.get("due"),
             }
             todos.append(new_todo)
             save_todos(todos)
@@ -81,16 +84,38 @@ def duplicate_todo(todo_id):
     print(f"Todo {todo_id} not found")
 
 
+def upcoming():
+    todos = load_todos()
+    now = datetime.now()
+    pending = [t for t in todos if not t["done"] and t.get("due")]
+    if not pending:
+        print("No upcoming todos with due dates.")
+        return
+    sorted_todos = sorted(pending, key=lambda t: datetime.fromisoformat(t["due"]))
+    for t in sorted_todos:
+        due_dt = datetime.fromisoformat(t["due"])
+        diff = due_dt - now
+        print(f"{t['id']}. {t['description']} (due: {t['due']})")
+
+
 def main():
     import sys
 
     if len(sys.argv) < 2:
-        print("Usage: python todo.py <add|list|complete|delete|empty|duplicate> [args]")
+        print(
+            "Usage: python todo.py <add|list|complete|delete|empty|duplicate|upcoming> [args]"
+        )
         return
 
     cmd = sys.argv[1]
     if cmd == "add" and len(sys.argv) > 2:
-        add_todo(sys.argv[2:])
+        due = None
+        if "--due" in sys.argv:
+            idx = sys.argv.index("--due")
+            if idx + 1 < len(sys.argv):
+                due = sys.argv[idx + 1]
+                sys.argv = sys.argv[:idx] + sys.argv[idx + 2 :]
+        add_todo(sys.argv[2:], due)
     elif cmd == "list":
         list_todos()
     elif cmd == "complete" and len(sys.argv) > 2:
@@ -101,6 +126,8 @@ def main():
         empty_todos()
     elif cmd == "duplicate" and len(sys.argv) > 2:
         duplicate_todo(int(sys.argv[2]))
+    elif cmd == "upcoming":
+        upcoming()
     else:
         print("Invalid command")
 
